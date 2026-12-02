@@ -1,6 +1,21 @@
 import pg from "pg";
 import { hashPassword } from "../src/server/security.mjs";
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+//const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+
+
+
+const connectionString = process.env.DATABASE_URL;
+const client = new pg.Client({
+  connectionString,
+  ssl:
+    connectionString && !connectionString.includes("localhost")
+      ? { rejectUnauthorized: false }
+      : undefined,
+});
+
+
+
+
 
 const users = [
   ["u-admin", "Hafsa Rizvi", "admin@reserveflow.com", "admin"],

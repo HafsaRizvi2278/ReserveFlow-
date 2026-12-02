@@ -1,7 +1,19 @@
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 if (!process.env.DATABASE_URL) throw new Error("Set DATABASE_URL in .env");
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+// const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+
+
+const connectionString = process.env.DATABASE_URL;
+const client = new pg.Client({
+  connectionString,
+  ssl:
+    connectionString && !connectionString.includes("localhost")
+      ? { rejectUnauthorized: false }
+      : undefined,
+});
+
+
 try {
   await client.connect();
   await client.query("BEGIN");
