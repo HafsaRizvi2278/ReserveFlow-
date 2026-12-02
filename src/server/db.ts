@@ -1,13 +1,24 @@
 import { Pool, type PoolClient } from "pg";
+
 const globalDb = globalThis as unknown as { reserveflowPool?: Pool };
+
+const connectionString = process.env.DATABASE_URL;
+const isLocal =
+  !connectionString ||
+  connectionString.includes("localhost") ||
+  connectionString.includes("127.0.0.1");
+
 export const pool =
   globalDb.reserveflowPool ??
   new Pool({
-    connectionString: process.env.DATABASE_URL,
+    connectionString,
+    ssl: isLocal ? undefined : { rejectUnauthorized: false },
     max: 10,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 15000,
   });
+
 if (process.env.NODE_ENV !== "production") globalDb.reserveflowPool = pool;
+
 export async function transaction<T>(
   run: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
@@ -24,3 +35,4 @@ export async function transaction<T>(
     client.release();
   }
 }
+
