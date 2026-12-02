@@ -31,17 +31,46 @@ async function json(request: NextRequest) {
     throw new HttpError(400, "Invalid JSON request.");
   }
 }
+// function checkOrigin(request: NextRequest) {
+//   const origin = request.headers.get("origin");
+//   const allowed = process.env.APP_ORIGIN;
+//   if (!allowed)
+//     throw new HttpError(
+//       503,
+//       "Set APP_ORIGIN in your environment configuration.",
+//     );
+//   if (origin !== new URL(allowed).origin)
+//     throw new HttpError(403, "Request origin is not allowed.");
+// }
+
+
 function checkOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
-  const allowed = process.env.APP_ORIGIN;
-  if (!allowed)
-    throw new HttpError(
-      503,
-      "Set APP_ORIGIN in your environment configuration.",
-    );
-  if (origin !== new URL(allowed).origin)
+  if (!origin) return; // Same-origin server calls without an Origin header
+
+  const allowedOrigins = new Set<string>();
+
+  if (process.env.APP_ORIGIN) {
+    allowedOrigins.add(new URL(process.env.APP_ORIGIN).origin);
+  }
+  if (process.env.VERCEL_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") || "https";
+  if (host) {
+    allowedOrigins.add(`${proto}://${host}`);
+  }
+
+  if (!allowedOrigins.has(origin)) {
     throw new HttpError(403, "Request origin is not allowed.");
+  }
 }
+
 async function resourceLock(client: PoolClient, id: string) {
   const { rows } = await client.query(
     "SELECT id,is_active FROM resources WHERE id=$1 FOR UPDATE",
